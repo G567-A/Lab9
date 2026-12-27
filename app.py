@@ -1,3 +1,4 @@
+import os
 import secrets
 import sqlite3
 from functools import wraps
@@ -9,7 +10,11 @@ from flask import Flask, abort, g, redirect, render_template, request, url_for
 from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
-app.config['DATABASE'] = Path(app.root_path) / 'points8.db'
+
+# Налаштування шляху до БД через змінну оточення DATA_DIR
+storage_dir = Path(os.getenv("DATA_DIR", str(Path(app.root_path)))).resolve()
+storage_dir.mkdir(parents=True, exist_ok=True)
+app.config['DATABASE'] = storage_dir / 'points8.db'
 
 COOKIE_NAME = "session_id"
 SESSION_TTL = 30 * 60  # 30 хвилин
@@ -447,4 +452,8 @@ def grade_delete(grade_id):
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    port = int(os.getenv("PORT", "5000"))
+    if not 1 <= port <= 65535:
+        raise ValueError("PORT має належати діапазону 1-65535")
+    app.run(host="0.0.0.0", port=port, debug=False, use_reloader=False)
+    
